@@ -3,19 +3,22 @@ import time
 
 import pytest
 
+from app.routes.pages import PAGE
 from conftest import SAMPLE, make_video, upload
 
 
 def test_page_and_config(client):
+    if not PAGE.exists():
+        pytest.skip("The web page hasn't been built")
     page = client.get("/")
-    assert page.status_code == 200 and b"Subtitle Tool" in page.data
+    assert page.status_code == 200 and b"Swarline" in page.data and b"__BRAND__" not in page.data
     assert "default-src 'self'" in page.headers["Content-Security-Policy"]
     config = client.get("/api/config").json
     assert config["missing"] == [] and len(config["presets"]) == 5
 
 
 def test_scripts_have_the_right_type(client):
-    assert client.get("/static/js/main.js").mimetype == "text/javascript"
+    assert client.get("/static/web/assets/" + next(PAGE.parent.glob("assets/index-*.js")).name).mimetype == "text/javascript"
 
 
 def test_upload_reads_the_video(client):

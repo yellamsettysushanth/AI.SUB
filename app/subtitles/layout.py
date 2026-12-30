@@ -1,6 +1,6 @@
 """Decides line breaks and positions.
 
-static/js/layout.js does exactly the same in the browser with the same font measurements.
+frontend/src/studio/layout.js does exactly the same in the browser with the same font measurements.
 That is why the exported video looks like the preview. Always change both files together.
 """
 import functools

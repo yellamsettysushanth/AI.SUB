@@ -1,3 +1,5 @@
 # Windows needs CRLF in batch files, so keep them exactly as they are.
 *.bat -text
 *.sh text eol=lf
+# The finished web page is included, so nobody needs Node.js to run the app.
+app/static/web/** linguist-generated=true -diff

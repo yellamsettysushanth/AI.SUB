@@ -1,11 +1,11 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-title Subtitle Tool setup
+title Swarline setup
 
 echo.
-echo  Subtitle Tool setup
-echo  ===================
+echo  Swarline setup
+echo  ==============
 echo.
 
 rem ---- 1. Python ----

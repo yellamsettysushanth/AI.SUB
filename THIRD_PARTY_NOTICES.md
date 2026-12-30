@@ -1,6 +1,6 @@
 # Third-party notices
 
-The MIT license in `LICENSE` covers the code of Subtitle Tool. The parts below belong to other people and keep their own licenses.
+The MIT license in `LICENSE` covers the code of Swarline. The parts below belong to other people and keep their own licenses.
 
 ## Included in this repository
 
@@ -14,6 +14,18 @@ The MIT license in `LICENSE` covers the code of Subtitle Tool. The parts below b
 
 The Inter, Roboto and Montserrat files were changed: they contain fewer characters and have internal names that start with "AISUB". They stay under the SIL Open Font License.
 
+The finished web page in `app/static/web` contains parts of these projects:
+
+| Part | Copyright | License |
+|---|---|---|
+| React, React DOM, Scheduler | Meta Platforms, Inc. and affiliates | MIT |
+| React Router | React Training LLC, Remix Software Inc., Shopify Inc. | MIT |
+| Framer Motion | Framer B.V. | MIT |
+| Lucide | Lucide Icons and Contributors, parts by Cole Bemis (Feather) | ISC and MIT |
+| Tailwind CSS | Tailwind Labs, Inc. | MIT |
+
+Their full license texts are in `app/static/web-licenses.txt`.
+
 ## Installed separately
 
 These are not in this repository. The setup downloads them from their own publishers.
@@ -21,14 +33,16 @@ These are not in this repository. The setup downloads them from their own publis
 | Part | License |
 |---|---|
 | Faster-Whisper, CTranslate2, ONNX Runtime | MIT |
-| Flask, python-dotenv, psutil, PyAV | BSD 3-Clause |
+| Flask, python-dotenv, psutil, PyAV, HTTPX | BSD 3-Clause |
+| Psycopg | LGPL 3.0 |
 | NumPy | BSD 3-Clause, with parts under other permissive licenses |
 | Waitress | Zope Public License 2.1 |
 | Tokenizers, Hugging Face Hub | Apache 2.0 |
 | FFmpeg | LGPL or GPL, depending on the build. The Gyan.dev Windows builds are GPL 3.0 |
 | NVIDIA cuBLAS and cuDNN (optional) | NVIDIA's own license terms |
+| ElevenLabs, Supabase, Razorpay | Online services with their own terms |
 | Speech models | See the page of each model on Hugging Face |
 
-## Your videos
+## Your videos and texts
 
-Subtitle Tool claims no rights to the videos you process or export. Make sure you have the right to use them.
+Swarline claims no rights to the videos and texts you process. Make sure you have the right to use them.

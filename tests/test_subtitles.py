@@ -142,7 +142,7 @@ def test_browser_and_export_use_the_same_layout():
     script = """
       import fs from "node:fs";
       globalThis.fetch = async () => ({ json: async () => JSON.parse(fs.readFileSync("app/static/fonts/metrics.json", "utf8")) });
-      const { layout, loadMetrics } = await import("data:text/javascript," + encodeURIComponent(fs.readFileSync("app/static/js/layout.js", "utf8")));
+      const { layout, loadMetrics } = await import("data:text/javascript," + encodeURIComponent(fs.readFileSync("frontend/src/studio/layout.js", "utf8")));
       await loadMetrics();
       console.log(JSON.stringify(JSON.parse(fs.readFileSync(0, "utf8")).map((c) => layout(...c))));
     """

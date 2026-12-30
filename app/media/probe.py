@@ -128,3 +128,17 @@ def _duration_from_packets(path: Path) -> float:
         return max(times) if times else 0.0
     except (subprocess.TimeoutExpired, ValueError):
         return 0.0
+
+
+def audio_length(path: Path) -> float:
+    """The length of a sound file in seconds. Fails if it can't be played."""
+    cmd = [require("ffprobe"), "-v", "error", "-select_streams", "a:0", "-show_entries", "format=duration:stream=codec_type",
+           "-of", "json", str(path)]
+    try:
+        data = json.loads(subprocess.run(cmd, capture_output=True, text=True, timeout=60, creationflags=NO_WINDOW).stdout or "{}")
+    except (subprocess.TimeoutExpired, ValueError):
+        data = {}
+    length = _ratio(data.get("format", {}).get("duration"))
+    if not data.get("streams") or length <= 0:
+        raise AppError("bad_audio", "The recording is damaged. Try again.", 502)
+    return round(length, 2)

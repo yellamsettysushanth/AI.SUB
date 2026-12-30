@@ -49,5 +49,5 @@ def register_error_handlers(app):
     def handle_unexpected(err):
         log.exception("Unexpected error on %s %s", request.method, request.path)
         return error_response(
-            "server_error", "Something went wrong on the server. Check the app window for details.", 500
+            "server_error", "Something went wrong on the server. Try again in a moment.", 500
         )

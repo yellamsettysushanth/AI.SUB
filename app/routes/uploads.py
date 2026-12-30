@@ -7,7 +7,7 @@ from werkzeug.utils import secure_filename
 from ..errors import AppError
 from ..media import ffmpeg
 from ..media.probe import EXTENSIONS, MIME_TYPES
-from ..security import get_owned_job, json_body, owner_id
+from ..security import get_owned_job, json_body, owner_id, platform
 from .common import services
 
 bp = Blueprint("uploads", __name__)
@@ -38,6 +38,8 @@ def start():
             if job["fingerprint"] == fingerprint and job["size"] == size:
                 return jsonify(ok=True, job=s.store.public(job), offset=_received(s, job), duplicate=job["state"] != "uploading")
 
+    if platform().accounts is not None and len(s.store.list(owner)) >= 20:
+        raise AppError("too_many_projects", "You can keep up to 20 subtitle projects. Delete one you no longer need.", 409)
     s.require_space(size)
     job = s.store.create(owner=owner, filename=name, safe_name=secure_filename(PurePath(name).stem)[:80] or "video",
                          size=size, fingerprint=fingerprint[:200], source=f"source{extension}", message="Uploading")

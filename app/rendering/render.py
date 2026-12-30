@@ -53,7 +53,7 @@ def render(source: Path, info: MediaInfo, segments: list, style: dict, quality: 
            work: Path, output: Path, token, on_progress) -> dict:
     """`work` is a private folder. FFmpeg runs inside it, so no path ever has to go into a filter."""
     if not ffmpeg.has_filter("ass"):
-        raise AppError("ffmpeg_filter", "This FFmpeg build can't draw subtitles. Install the full build from README.md.", 503)
+        raise AppError("ffmpeg_filter", "This FFmpeg build can't draw subtitles. See the FFmpeg steps in README.md.", 503)
     shutil.rmtree(work, ignore_errors=True)
     work.mkdir(parents=True)
     try:

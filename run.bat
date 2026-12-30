@@ -1,6 +1,6 @@
 @echo off
 cd /d "%~dp0"
-title Subtitle Tool
+title Swarline
 if not exist ".venv\Scripts\python.exe" goto no_setup
 ".venv\Scripts\python.exe" run.py
 if errorlevel 1 pause

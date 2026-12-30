@@ -24,8 +24,56 @@ def check_ffmpeg():
         return line(False, "FFmpeg", "not found")
     version = subprocess.run([found[0], "-version"], capture_output=True, text=True).stdout.split("\n")[0].split(" Copyright")[0]
     if not ffmpeg.has_filter("ass"):
-        return line(False, "FFmpeg", "found, but this build can't draw subtitles. Install Gyan.FFmpeg instead")
+        return line(False, "FFmpeg", "found, but this build can't draw subtitles. On Windows install Gyan.FFmpeg, on a Mac run: brew install ffmpeg-full")
     return line(True, "FFmpeg", version)
+
+
+def check_services(config):
+    """Try the real keys. Nothing is changed, and no characters or money are used."""
+    from app.accounts.db import Database
+    from app.accounts.supabase import SupabaseAuth
+    from app.billing.razorpay import Razorpay
+    from app.voice.elevenlabs import ElevenLabs
+    empty = config.missing()
+    print("\n  Services")
+
+    def attempt(name, names, work):
+        if names:
+            return print(f"  EMPTY    {name}: add {', '.join(names)} to .env")
+        try:
+            line(True, name, work())
+        except Exception as err:
+            line(False, name, getattr(err, "detail", "") or str(err).split("\n")[0])
+
+    def database():
+        db = Database(config.DATABASE_URL)
+        try:
+            return f"connected, {db.one('select count(*) as n from studio.users')['n']} accounts"
+        finally:
+            db.close()
+
+    def accounts():
+        auth = SupabaseAuth(config.SUPABASE_URL, config.SUPABASE_PUBLISHABLE_KEY, config.SUPABASE_SECRET_KEY)
+        settings = auth._call("GET", "/settings")
+        auth._call("GET", "/admin/users", key=config.SUPABASE_SECRET_KEY, params={"per_page": 1})
+        return "both keys work" + ("" if settings.get("external", {}).get("email", True) else ", but email login is turned off in Supabase")
+
+    def voices():
+        client = ElevenLabs(config.ELEVENLABS_API_KEY, config.ELEVENLABS_URL)
+        info = client.account()
+        for name, ident in config.VOICE_IDS.items():
+            if ident:
+                print(f"           {name}: {client.voice(ident)['name']}")
+        return f"{info['tier']} plan, {info['used']} of {info['limit']} characters used"
+
+    def payments():
+        Razorpay(config.RAZORPAY_KEY_ID, config.RAZORPAY_KEY_SECRET, config.RAZORPAY_WEBHOOK_SECRET, config.RAZORPAY_URL)._call("GET", "/v1/plans", params={"count": 1})
+        return "test mode" if config.RAZORPAY_KEY_ID.startswith("rzp_test_") else "live mode, real money"
+
+    attempt("Database", [n for n in empty["accounts"] if n == "DATABASE_URL"], database)
+    attempt("Supabase login", [n for n in empty["accounts"] if n != "DATABASE_URL"], accounts)
+    attempt("ElevenLabs", empty["voice"], voices)
+    attempt("Razorpay", empty["payments"], payments)
 
 
 def main():
@@ -70,7 +118,8 @@ def main():
         good = line(False, "Speech recognition", f"{err}. Run setup.bat again")
     free = shutil.disk_usage(config.STORAGE_DIR).free / 1024**3
     good &= line(free > 5, "Free disk space", f"{free:.0f} GB")
-    print("\n  Everything is ready.\n" if good else "\n  Fix the lines marked PROBLEM, then run this check again.\n")
+    check_services(config)
+    print("\n  The subtitle editor is ready. Voices, accounts and payments also need the services above.\n" if good else "\n  Fix the lines marked PROBLEM, then run this check again.\n")
     sys.exit(0 if good else 1)
 
 

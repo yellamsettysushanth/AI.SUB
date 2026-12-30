@@ -9,3 +9,5 @@ models/
 ffmpeg/
 .vscode/
 .idea/
+frontend/node_modules/
+.DS_Store

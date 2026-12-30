@@ -31,9 +31,9 @@ class Config:
     """Read once when the app is created."""
 
     def __init__(self, **overrides):
-        self.BRAND_NAME = os.getenv("BRAND_NAME", "").strip() or "Subtitle Tool"
+        self.BRAND_NAME = os.getenv("BRAND_NAME", "").strip() or "Swarline"
         self.HOST = os.getenv("HOST", "").strip() or "127.0.0.1"
-        self.PORT = _int("PORT", 5000, 1, 65535)
+        self.PORT = _int("PORT", 5050, 1, 65535)
         self.OPEN_BROWSER = _bool("OPEN_BROWSER", True)
         self.COOKIE_SECURE = _bool("COOKIE_SECURE", False)
 
@@ -54,12 +54,44 @@ class Config:
         self.VIDEO_ENCODER = (os.getenv("VIDEO_ENCODER", "").strip() or "auto").lower()
         self.FFMPEG_PATH = os.getenv("FFMPEG_PATH", "").strip()
 
+        # Accounts (Supabase). Without these, only the subtitle editor works, and only on this computer.
+        self.APP_URL = (os.getenv("APP_URL", "").strip() or f"http://127.0.0.1:{self.PORT}").rstrip("/")
+        self.TRUST_PROXY = _int("TRUST_PROXY", 0, 0, 5)
+        self.DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
+        self.SUPABASE_URL = os.getenv("SUPABASE_URL", "").strip()
+        self.SUPABASE_PUBLISHABLE_KEY = os.getenv("SUPABASE_PUBLISHABLE_KEY", "").strip()
+        self.SUPABASE_SECRET_KEY = os.getenv("SUPABASE_SECRET_KEY", "").strip()
+        self.ADMIN_EMAILS = {e.strip().lower() for e in os.getenv("ADMIN_EMAILS", "").split(",") if e.strip()}
+        self.SUPPORT_EMAIL = os.getenv("SUPPORT_EMAIL", "").strip()
+
+        # Voices (ElevenLabs)
+        self.ELEVENLABS_API_KEY = os.getenv("ELEVENLABS_API_KEY", "").strip()
+        self.ELEVENLABS_URL = "https://api.elevenlabs.io"
+        self.VOICE_WORKERS = _int("VOICE_WORKERS", 2, 1, 15)
+        self.VOICE_IDS = {name: os.getenv(f"VOICE_ID_{name.upper()}", "").strip() or None for name in ("jarnathan", "dan", "mark", "narrator")}
+
+        # Payments (Razorpay)
+        self.RAZORPAY_KEY_ID = os.getenv("RAZORPAY_KEY_ID", "").strip()
+        self.RAZORPAY_KEY_SECRET = os.getenv("RAZORPAY_KEY_SECRET", "").strip()
+        self.RAZORPAY_WEBHOOK_SECRET = os.getenv("RAZORPAY_WEBHOOK_SECRET", "").strip()
+        self.RAZORPAY_URL = "https://api.razorpay.com"
+
         for key, value in overrides.items():
             setattr(self, key, value)
 
         self.JOBS_DIR = Path(self.STORAGE_DIR) / "jobs"
         self.JOBS_DIR.mkdir(parents=True, exist_ok=True)
         self.SECRET_KEY = os.getenv("SECRET_KEY", "").strip() or self._saved_secret()
+
+    def missing(self) -> dict[str, list[str]]:
+        """Names of settings that are still empty. Only names, never values."""
+        def empty(*names):
+            return [n for n in names if not getattr(self, n)]
+        return {
+            "accounts": empty("DATABASE_URL", "SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY", "SUPABASE_SECRET_KEY"),
+            "voice": empty("ELEVENLABS_API_KEY"),
+            "payments": empty("RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET", "RAZORPAY_WEBHOOK_SECRET"),
+        }
 
     def _saved_secret(self) -> str:
         """Create a random key on first run and reuse it, so projects survive restarts."""

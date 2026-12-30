@@ -1,194 +1,197 @@
-# Subtitle Tool
+# Swarline
 
-Turns English videos into MP4 videos with editable subtitles that are part of the picture.
+One app with two tools for people who make videos:
 
-You upload a video, Faster-Whisper writes down what is said, you check and style the subtitles, and FFmpeg draws them into a new MP4. Everything runs on your own computer. The internet is only needed for the installation and to download a speech model once.
+- **Voices:** turn English text into natural AI speech with one of four ElevenLabs voices, listen, and download the MP3.
+- **Subtitles:** upload a video, get accurate English subtitles, edit and style them, and download an MP4 with the subtitles in the picture.
 
-Whisper is very good, but no speech model is perfect. Lines it was unsure about are marked, so you know what to check.
+Around them are accounts, three monthly plans with Razorpay payments, and an admin area.
 
-![The editor, with the video, the subtitle styles and the timeline](docs/editor.png)
+![The subtitle editor](docs/editor.png)
+
+The subtitle editor works right after the installation. Voices, accounts and payments need your own keys. Until you add them, the app says what is missing. It never makes fake audio or fake payments.
+
+## Install on a Mac
+
+You need about 5 GB of free disk space and [Homebrew](https://brew.sh). Open Terminal and run:
+
+```bash
+brew install python@3.13 ffmpeg-full
+git clone https://github.com/yellamsettysushanth/AI.SUB.git
+cd AI.SUB
+./setup.sh
+./run.sh
+```
+
+Your browser opens http://127.0.0.1:5050. Keep the Terminal window open while you work, and press Ctrl+C in it to stop.
+
+`ffmpeg-full` matters. Homebrew's normal `ffmpeg` is built without the part that draws subtitles.
 
 ## Install on Windows
 
-You need Windows 10 or 11 (64-bit), about 5 GB of free disk space and Python 3.11 to 3.14.
+1. Install Python if you don't have it: `winget install -e --id Python.Python.3.13`
+2. On GitHub, click **Code**, then **Download ZIP**, and unzip it, for example to `C:\Projects\swarline`.
+3. Double-click `setup.bat`. It installs the packages and FFmpeg, and offers GPU support if you have an NVIDIA card.
+4. Double-click `run.bat`.
 
-1. **Download** the project: on GitHub, click **Code**, then **Download ZIP**. Unzip it, for example to `C:\Projects\subtitle-tool`. Avoid OneDrive folders, because syncing slows the app down.
-2. **Install Python** if you don't have it. Open PowerShell and run:
-   ```powershell
-   winget install -e --id Python.Python.3.13
-   ```
-   Then close PowerShell and open it again.
-3. **Run the setup.** Double-click `setup.bat`, or in PowerShell:
-   ```powershell
-   cd C:\Projects\subtitle-tool
-   .\setup.bat
-   ```
-   It creates a private Python environment, installs the packages, installs FFmpeg if it's missing, and checks everything. If you have an NVIDIA graphics card, it asks whether to add GPU support.
-4. **Start the app.** Double-click `run.bat`, or run `.\run.bat`. Your browser opens http://127.0.0.1:5000. Keep the black window open while you work, and press Ctrl+C in it to stop.
+If `winget` isn't available, download `ffmpeg-release-essentials.zip` from https://www.gyan.dev/ffmpeg/builds/, unzip it, and move the folder into the project so that `ffmpeg\bin\ffmpeg.exe` exists.
 
-The first video takes longer, because the speech model is downloaded then. To do that beforehand:
+On Linux, run `sudo apt install ffmpeg`, then `./setup.sh` and `./run.sh`.
 
-```powershell
-.venv\Scripts\python scripts\download_model.py balanced
+## Turn on accounts, voices and payments
+
+All settings are in the file `.env`, which the setup created. Restart the app after each change. To see what works, run:
+
+```bash
+.venv/bin/python scripts/check_setup.py          # Windows: .venv\Scripts\python scripts\check_setup.py
 ```
 
-### In VS Code
+It tries your real keys without using characters or money.
 
-Open the project folder, then open a terminal with Ctrl+` and run `.\setup.bat` once and `.\run.bat` to start. If VS Code asks for a Python interpreter, choose the one in `.venv`.
+**Never share `.env`, and never put it on GitHub.** It is on the ignore list already.
 
-### Every step by hand
+### 1. Supabase: accounts and database
 
-```powershell
-cd C:\Projects\subtitle-tool
-py -3.13 -m venv .venv
-.venv\Scripts\python -m pip install -r requirements.txt
-winget install -e --id Gyan.FFmpeg
-copy .env.example .env
-.venv\Scripts\python scripts\check_setup.py
-.venv\Scripts\python run.py
-```
+1. Create a project at https://supabase.com and save the database password.
+2. Click **Connect**, choose **Session pooler**, and copy the address into `DATABASE_URL`. Replace the placeholder with your password.
+3. Under **Project Settings > API keys**, copy the project URL, the publishable key and the secret key into `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY`.
+4. Under **Authentication > URL Configuration**, set the site URL to the value of `APP_URL`, and add these redirect URLs:
+   - `http://127.0.0.1:5050/auth/confirm`
+   - `http://127.0.0.1:5050/reset-password`
+5. Under **Authentication > Sign In / Providers > Email**, keep **Confirm email** turned on. Without it, someone else could register your admin address.
+6. Put your own email address into `ADMIN_EMAILS`, restart, and sign up with it. **Admin** then appears in the menu.
 
-### Install FFmpeg by hand
+The app creates its tables by itself. They are in a separate area named `studio` that Supabase doesn't publish.
 
-Use this when `winget` isn't available.
+Supabase's built-in email sender is only meant for trying things out. Before you launch, add your own under **Authentication > Emails > SMTP Settings**.
 
-1. Open https://www.gyan.dev/ffmpeg/builds/ and download `ffmpeg-release-essentials.zip`.
-2. Unzip it. Rename the folder inside to `ffmpeg` and move it into the project folder, so that `subtitle-tool\ffmpeg\bin\ffmpeg.exe` exists.
-3. Start the app again. It looks there by itself, so you don't have to change PATH.
+### 2. ElevenLabs: voices
 
-To use an FFmpeg from another place, set `FFMPEG_PATH=C:\path\to\ffmpeg\bin` in `.env`.
+1. Create an API key at https://elevenlabs.io with access to text to speech, voices (read and write), models (read) and user (read). Put it into `ELEVENLABS_API_KEY`.
+2. In the app, open **Admin > Voices**. For each voice, click **Find a voice on ElevenLabs**, search in your account or in the public library, and click **Use this voice**. The app stores the real voice ID.
 
-### macOS and Linux
+You can also set the IDs as `VOICE_ID_JARNATHAN`, `VOICE_ID_DAN`, `VOICE_ID_MARK` and `VOICE_ID_NARRATOR`. No IDs are included, because only your account can tell which voices you may use. The names in the app are labels. They don't make a voice the same as an ElevenLabs voice with that name.
 
-Install FFmpeg (`brew install ffmpeg` or `sudo apt install ffmpeg`), then run `./setup.sh` and `.venv/bin/python run.py`.
+ElevenLabs limits which voices free accounts can use through the API, so you will probably need a paid ElevenLabs plan.
 
-## Use your NVIDIA graphics card
+### 3. Razorpay: payments
 
-A graphics card makes transcription many times faster and lets the app use the larger, more accurate models.
+1. At https://razorpay.com, stay in **Test Mode** first. Create API keys and put them into `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET`.
+2. Ask Razorpay to turn on **Subscriptions** if your account doesn't show it.
+3. Under **Webhooks**, add `https://your-address/api/webhooks/razorpay`, choose a long secret, and put the same secret into `RAZORPAY_WEBHOOK_SECRET`. Select these events: all that start with `subscription.`, and `refund.processed`.
+4. Buy a plan with Razorpay's test card or test UPI address.
 
-1. Install the newest driver from https://www.nvidia.com/drivers. You don't need the CUDA Toolkit.
-2. Add the CUDA files to the project (about 1.3 GB):
-   ```powershell
-   .venv\Scripts\python -m pip install -r requirements-gpu.txt
-   ```
-3. Check it:
-   ```powershell
-   .venv\Scripts\python scripts\check_setup.py
-   ```
-   You should see your card, `CUDA files: found`, and `on cuda` behind the models.
+On your own computer Razorpay can't reach the webhook. Put any long random text into `RAZORPAY_WEBHOOK_SECRET`. The app then asks Razorpay itself after each payment and when a plan is due.
 
-If the card can't be used for any reason, the app switches to the processor by itself.
+The plans are created at Razorpay by themselves, with the prices from **Admin > Plans**.
 
-### Which model is used
+## What you should test with your own keys
 
-| Setting | NVIDIA card, 5 GB or more | NVIDIA card, 3.5 to 5 GB | Smaller card | Processor |
-|---|---|---|---|---|
-| Fast | distil-large-v3 | distil-large-v3 | base.en | base.en |
-| Balanced | large-v3-turbo | large-v3-turbo | small.en | small.en |
-| Best | large-v3 | large-v3-turbo | small.en | large-v3-turbo |
+The automated tests use stand-ins for Supabase Auth, ElevenLabs and Razorpay. They follow the published formats, but only your accounts can show that everything fits together. Before you let customers in, check this list:
 
-With less than 6 GB of memory and no card, Balanced uses base.en and Best uses small.en. To always use one model, set `WHISPER_MODEL` in `.env`.
+- [ ] Sign up, open the link in the email, log out, log in, reset the password
+- [ ] Listen to all four samples, and make a short recording with each voice
+- [ ] Make a recording of more than 3,000 characters and listen for the joins
+- [ ] Buy Pro in Test Mode, upgrade to Premium, switch back to Pro, and cancel
+- [ ] In the Razorpay dashboard, look that the webhook deliveries succeed
+- [ ] Open **Admin** and compare the numbers with ElevenLabs and Razorpay
 
-## Test it with the sample video
+## Plans
 
-`samples/sample-speech.mp4` is 11 seconds of a famous public speech by John F. Kennedy.
+These are the starting values. Change them under **Admin > Plans** at any time.
 
-1. Start the app, drop the sample on the page, and click **Generate subtitles**.
-2. The subtitles should say: *And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country.* Punctuation can differ between models.
-3. Click a subtitle. The video jumps there.
-4. Change a word. It changes on the video while you type. Try undo and redo.
-5. Drag the edge of a block in the timeline, or type a new time.
-6. Open **Style**, pick a preset and change the color.
-7. Click **Export**, then **Export MP4**. When it's ready, click **Download MP4**.
-8. Play the file in another program. Your changed words and style should be in the picture, and the sound should be there.
+| | Free | Pro | Premium |
+|---|---|---|---|
+| Price a month | ₹0 | ₹299 | ₹499 |
+| Characters a month | 2,000 | 20,000 | 40,000 |
+| Characters at a time | 1,000 | 5,000 | 20,000 |
+| Voices | Dan, Mark | All four | All four |
+| Recordings a month | 10 | No limit | No limit |
+| History | 5 newest | 100 newest | Everything |
+| MP3 downloads | No | Yes | Yes |
+| Similarity and style controls | No | No | Yes |
+| First in line | No | No | Yes |
 
-### Automated tests
+The admin page shows what a plan costs you at ElevenLabs when someone uses all of it. The estimate starts at $0.08 for 1,000 characters. Check it against your own ElevenLabs plan, and remember taxes and Razorpay's fees.
 
-```powershell
-.venv\Scripts\python -m pip install -r requirements-dev.txt
-.venv\Scripts\python -m pytest
-```
+How changes work: an upgrade starts at once with a new month, and the old plan stops. A cheaper plan starts when the paid month is over. After cancelling, the plan stays until the end of the paid month. If a renewal fails, people keep their plan for two more days while Razorpay tries again.
 
-These run real uploads, real speech recognition and real exports, and check the pixels of the exported video. The base.en model (about 150 MB) is downloaded the first time. The test that compares the browser's layout with the export needs Node.js and is skipped without it.
+## Put it on the internet
 
-## Tips for the best accuracy
+The whole app runs as one service, so logins, uploads and downloads share one address. This is simpler and safer than a separate frontend on Vercel, where login cookies and large video uploads would have to cross between two providers.
 
-- Type names and unusual words before you click **Generate subtitles**.
-- Use **Best** for strong accents, several speakers or music.
-- Turn on **Reduce background noise** only when the noise is clearly audible. On clean recordings it can make results worse.
-- Click **to check** above the list to go through the uncertain lines.
+With [Render](https://render.com):
 
-Keyboard: Space plays and pauses, the arrow keys jump 2 seconds, Ctrl+Z undoes and Ctrl+Y redoes. In a time field, the up and down arrows move the time by 0.1 seconds.
+1. Choose **New > Blueprint** and select this repository. `render.yaml` describes the service.
+2. Fill in the values Render asks for. `APP_URL` is the final address, for example `https://swarline.onrender.com`.
+3. In Supabase, change the site URL and add the two redirect URLs with the new address. In Razorpay, add the webhook.
+
+The blueprint uses a paid plan with a 20 GB disk, because speech recognition needs memory, and recordings must survive restarts. Any provider that runs a Dockerfile works. Run exactly one copy: running jobs and rate limits are kept in memory.
+
+### Before customers pay you
+
+- Read the ElevenLabs terms about offering its voices in your own product.
+- Razorpay asks for terms of service, a privacy policy, a refund policy and contact details on your website. They aren't included, because they have to describe your business. Set `SUPPORT_EMAIL` to show a contact address.
+- Make backups of the Supabase database and of the disk.
 
 ## If something doesn't work
 
-First run `.venv\Scripts\python scripts\check_setup.py`. It names the problem in most cases.
+First run `scripts/check_setup.py`. It names the problem in most cases. Details of every error are in the window where the app runs.
 
 | Problem | Solution |
 |---|---|
-| `py` or `python` is not recognized | Install Python (step 2), then open a new window. |
-| FFmpeg is missing, although you installed it | Close all windows and start again. If that doesn't help, follow "Install FFmpeg by hand". |
-| "This FFmpeg build can't draw subtitles" | Your FFmpeg was built without libass. Install `Gyan.FFmpeg`. |
-| Port 5000 is already in use | Set `PORT=5001` in `.env` and start again. |
-| The speech model could not be downloaded | Check the internet connection. Company networks and VPNs often block huggingface.co. |
-| The GPU isn't used, or `cublas64_12.dll` or `cudnn64_9.dll` is missing | Update the driver and install `requirements-gpu.txt` again. |
-| Not enough memory | Choose **Fast**, or set `WHISPER_MODEL=base.en`. |
-| Transcription is slow | Without an NVIDIA card, use **Fast** or **Balanced**. |
-| A DLL load error when starting | Install the Microsoft Visual C++ runtime: `winget install -e --id Microsoft.VCRedist.2015+.x64` |
-| No subtitles were found | Check that the video has clear English speech. You can add subtitles by hand. |
-| A project disappeared | Projects are deleted after 24 hours without changes. Change `JOB_RETENTION_HOURS` in `.env`. Projects also belong to one browser, so a private window starts empty. |
+| "This FFmpeg build can't draw subtitles" | On a Mac: `brew install ffmpeg-full`. On Windows: `winget install -e --id Gyan.FFmpeg`. |
+| Port 5050 is already in use | Set `PORT=5051` in `.env`, and change `APP_URL` to match. |
+| `./setup.sh: Permission denied` | Run `bash setup.sh`, then `bash run.sh`. |
+| The database can't be reached | Use the **Session pooler** address, and check the password. Special characters in it must be written in URL form, for example `@` as `%40`. |
+| No confirmation email arrives | Look in the spam folder. Supabase's built-in sender only allows a few emails. |
+| A voice "can't be used right now" | **Admin > Overview** shows the exact answer from ElevenLabs under "Recent failed recordings". |
+| Paid, but the plan didn't start | Open **Plan** and wait a minute. Then check the webhook in the Razorpay dashboard. |
+| The speech model could not be downloaded | Check the internet connection. Some networks block huggingface.co. |
+| Transcription is slow | Use **Fast** or **Balanced**. An NVIDIA card helps a lot on Windows and Linux: `pip install -r requirements-gpu.txt`. |
 
-Details of every error are in the black window.
+## Development
 
-## Settings
+The backend is Python (Flask) in `app/`, the page is React, TypeScript, Tailwind CSS and Framer Motion in `frontend/`. The finished page is included in `app/static/web`, so Node.js is only needed to change it:
 
-All settings are in `.env`, with an explanation in `.env.example`. To show another name in the app, change `BRAND_NAME`.
-
-## How it is built
-
-```
-run.py                    starts the app
-app/
-  config.py               settings from .env
-  pipeline.py             the workflow from upload to export
-  errors.py, security.py  error messages, project ownership, security headers
-  routes/                 the REST API
-  jobs/                   background jobs, cancelling, saved state, cleanup
-  media/                  FFmpeg, file checks, audio, preview video
-  transcription/          hardware and model choice, speech detection, Faster-Whisper
-  subtitles/              line building, checks, styles, layout, ASS file
-  rendering/              the final MP4
-  templates/, static/     the web page
-scripts/                  setup check, model download
-tests/                    automated tests
-samples/                  sample video
-storage/, models/         temporary projects and downloaded models
+```bash
+cd frontend
+npm install
+npm run dev        # http://127.0.0.1:5173, needs the app running as well
+npm run build      # writes the finished page into app/static/web
 ```
 
-| Method | Address | What it does |
-|---|---|---|
-| POST | `/api/upload` | Announce a file. Returns the project and the position to continue from |
-| PUT | `/api/upload/<job_id>` | Send one piece of the file |
-| POST | `/api/transcribe` | Start generating subtitles |
-| GET | `/api/jobs` | Your projects |
-| GET, DELETE | `/api/jobs/<job_id>` | Status of a project, or delete it |
-| GET | `/api/jobs/<job_id>/events` | Live progress (Server-Sent Events) |
-| POST | `/api/jobs/<job_id>/cancel` | Stop what is running |
-| GET, PUT | `/api/subtitles/<job_id>` | Read or save subtitles and style |
-| POST | `/api/export` | Make the final MP4 |
-| GET | `/api/download/<job_id>` | Download it |
-| GET | `/api/media/<job_id>/<preview, thumb or result>` | Media for the player |
+```
+app/accounts/       database tables, login sessions, rate limits, Supabase Auth
+app/voice/          ElevenLabs, splitting and joining long texts, background work
+app/billing/        plans, allowances, Razorpay
+app/routes/         the REST API
+app/media, transcription, subtitles, rendering, jobs    the subtitle tool
+frontend/src/pages, ui, lib    the React app
+frontend/src/studio            the subtitle editor, in plain JavaScript for speed
+```
 
-**Why PyTorch, Pydub and OpenCV are not installed.** Faster-Whisper runs on CTranslate2 and doesn't use PyTorch, which would add a download of up to several gigabytes without making anything faster. FFmpeg already does what Pydub and OpenCV would do here.
+Tests:
 
-**Changing the layout.** `app/subtitles/layout.py` and `app/static/js/layout.js` do the same calculation for the export and the preview. Change both together. A test compares them.
+```bash
+.venv/bin/python -m pip install -r requirements-dev.txt
+TEST_DATABASE_URL=postgresql://localhost/swarline_test .venv/bin/python -m pytest
+```
 
-## Before you put it on the internet
+Use an empty database for this, because its contents are deleted. Without `TEST_DATABASE_URL`, the account and payment tests are skipped.
 
-The app is made for one computer. It keeps visitors' projects apart, but has no accounts and no usage limits. For a public website, put it behind a web server with HTTPS, set `COOKIE_SECURE=true`, and add a login and limits first. Run only one copy of the app, because jobs are kept in its memory.
+`app/subtitles/layout.py` and `frontend/src/studio/layout.js` do the same calculation for the export and the preview. Change both together. A test compares them.
+
+### How it is kept safe
+
+- Keys stay on the server. The browser only ever receives Razorpay's public key ID.
+- Logins use a random key in a cookie that scripts can't read. The database only stores a hash of it.
+- A plan starts only after the server has checked Razorpay's signature and Razorpay has confirmed a paid period.
+- Allowances are checked and reserved in one database step, so several requests at once can't use more than allowed.
+- Every recording and project is checked against its owner. For everyone else it doesn't exist.
 
 ## License
 
 Copyright (c) 2026 yellamsettysushanth. Released under the [MIT license](LICENSE).
 
-The included fonts, the sample speech and the installed packages have their own licenses, listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Arial isn't included: Windows and macOS have it, and other systems use a font with the same widths.
+The included fonts, the sample speech and other software have their own licenses, listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

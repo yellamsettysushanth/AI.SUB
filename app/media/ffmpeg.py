@@ -25,7 +25,7 @@ def configure(path: str):
 
 @functools.lru_cache(maxsize=None)
 def find(tool: str) -> str | None:
-    """Look in FFMPEG_PATH, then the project's ffmpeg folder, then PATH, then where winget installs it."""
+    """Look in FFMPEG_PATH, then the project's ffmpeg folder, then Homebrew's full build, then PATH, then where winget installs it."""
     exe = tool + (".exe" if os.name == "nt" else "")
     folders = []
     if _custom_path:
@@ -36,6 +36,10 @@ def find(tool: str) -> str | None:
     for folder in folders:
         if (folder / exe).is_file():
             return str(folder / exe)
+    # Homebrew keeps the build with subtitle support outside PATH.
+    for keg in ("/opt/homebrew/opt/ffmpeg-full/bin", "/usr/local/opt/ffmpeg-full/bin"):
+        if (Path(keg) / exe).is_file():
+            return str(Path(keg) / exe)
     on_path = shutil.which(tool)
     if on_path:
         return on_path
@@ -78,7 +82,7 @@ def _friendly(stderr: str) -> AppError:
     if "invalid data found" in text or "moov atom not found" in text:
         return AppError("bad_video", "This video is damaged or incomplete and can't be read.", 422)
     if "no such filter" in text:
-        return AppError("ffmpeg_filter", "This FFmpeg build can't draw subtitles. Install the full build from README.md.", 503)
+        return AppError("ffmpeg_filter", "This FFmpeg build can't draw subtitles. See the FFmpeg steps in README.md.", 503)
     return AppError("ffmpeg_failed", "FFmpeg could not process this video.", 500)
 
 
