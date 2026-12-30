@@ -48,6 +48,14 @@ def test_upload_edit_export_download(ready, tmp_path):
     saved = client.get(f"/api/subtitles/{job_id}").json
     assert saved["segments"][0]["text"] == "My edited first line" and saved["style"]["font"] == "Montserrat"
 
+    # A second tab that still has the old version can't overwrite this by accident.
+    old = {"segments": data["segments"], "style": style, "revision": data["revision"], "writer": "tab-b"}
+    refused = client.put(f"/api/subtitles/{job_id}", json=old)
+    assert refused.status_code == 409 and refused.json["error"]["code"] == "changed_elsewhere"
+    assert client.put(f"/api/subtitles/{job_id}", json={**old, "revision": saved["revision"], "writer": "tab-a"}).status_code == 200
+    assert client.put(f"/api/subtitles/{job_id}", json={**old, "revision": saved["revision"], "writer": "tab-a"}).status_code == 200      # its own older save is fine
+    assert client.put(f"/api/subtitles/{job_id}", json={**old, "force": True}).status_code == 200
+
     assert client.post("/api/export", json={"job_id": job_id, "quality": "balanced"}).status_code == 202
     job, _ = wait(client, job_id, lambda j: j["export"]["state"] in ("done", "failed"))
     assert job["export"]["state"] == "done", job["export"]["error"]

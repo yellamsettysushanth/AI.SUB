@@ -1,5 +1,6 @@
 """Start the app:  python run.py"""
 import logging
+import signal
 import threading
 import webbrowser
 
@@ -31,6 +32,14 @@ def main():
         print(f"  Still empty in .env: {', '.join(empty['voice'] + empty['payments'])}\n")
     if config.OPEN_BROWSER:
         threading.Timer(1.0, webbrowser.open, args=(address,)).start()
+
+    def stop(*_):
+        raise KeyboardInterrupt
+
+    # Closing the window or stopping the service ends running FFmpeg work too, just like Ctrl+C.
+    for name in ("SIGTERM", "SIGHUP", "SIGBREAK"):
+        if hasattr(signal, name):
+            signal.signal(getattr(signal, name), stop)
     try:
         server.run()
     except KeyboardInterrupt:

@@ -11,7 +11,7 @@ def plan(info, extension: str) -> str:
     """'direct' plays the upload itself, 'remux' and 'remux-webm' only change the container, 'encode' makes a new copy."""
     video_ok = info.pix_fmt in SAFE_VIDEO.get(info.video_codec, ())
     if extension == ".webm" and video_ok and info.video_codec != "h264" and info.audio_codec in ("", "opus", "vorbis"):
-        return "direct" if info.has_duration else "remux-webm"
+        return "direct" if info.clean_timeline else "remux-webm"
     if video_ok and info.audio_codec in ("", "aac", "mp3"):
         if info.video_codec in ("h264", "av1") and extension == ".mp4":
             return "direct"

@@ -121,3 +121,14 @@ def test_every_format_gets_a_playable_preview(tmp_path, name, args, how):
     assert preview.plan(info, source.suffix) == how
     result = probe(tmp_path / preview.make(source, tmp_path, info, CancelToken(), lambda v: None))
     assert result.video_codec in ("h264", "vp8") and result.pix_fmt == "yuv420p" and result.has_audio
+
+
+@pytest.mark.parametrize("name,codec", [("late.mkv", ("-c:v", "libx264", "-c:a", "aac")), ("late.webm", ("-c:v", "libvpx", "-c:a", "libopus", "-ar", "48000"))])
+def test_recordings_whose_clock_starts_late(tmp_path, name, codec):
+    source = black(tmp_path, "640x360", name, *codec, "-output_ts_offset", "5")
+    info = probe(source)
+    assert 3.8 < info.duration < 4.3 and preview.plan(info, source.suffix) != "direct"
+    out, _ = export(source, tmp_path, CUE)
+    assert [bool(frame(out, t, 640, 360).max() > 200) for t in (0.5, 1.5, 2.5)] == [False, True, False]
+    shown = probe(tmp_path / preview.make(source, tmp_path, info, CancelToken(), lambda v: None))
+    assert abs(shown.duration - info.duration) < 0.3

@@ -152,3 +152,16 @@ def test_browser_and_export_use_the_same_layout():
         assert [x["text"] for x in ours["lines"]] == [x["text"] for x in theirs["lines"]]
         assert [x["baseline"] for x in ours["lines"]] == pytest.approx([x["baseline"] for x in theirs["lines"]])
         assert ours["box"] == pytest.approx(theirs["box"])
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="Node.js is not installed")
+def test_random_edits_always_give_valid_subtitles():
+    start = [{"id": f"s{i}", "start": i * 4.0, "end": i * 4.0 + 3 + i % 2, "text": f"line {i} with some words", "confidence": 0.9, "review": [],
+              "words": [{"t": f" {w}", "s": i * 4.0 + k * 0.5, "e": i * 4.0 + k * 0.5 + 0.4} for k, w in enumerate(f"line {i} with some words".split())]} for i in range(24)]
+    job = json.dumps({"segments": start, "duration": 97.5, "seed": 7919})
+    result = subprocess.run(["node", str(ROOT / "tests" / "editor_fuzz.mjs")], input=job, capture_output=True, text=True, encoding="utf-8")
+    assert result.returncode == 0, result.stderr
+    states = json.loads(result.stdout)
+    assert len(states) == 4000
+    for segments in states:
+        validate_segments(segments, 97.5)                    # raises if anything overlaps or leaves the video

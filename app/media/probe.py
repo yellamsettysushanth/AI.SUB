@@ -35,7 +35,7 @@ class MediaInfo:
     audio_index: int      # -1 when there is no audio
     hdr: bool
     square_pixels: bool
-    has_duration: bool    # False for some recordings, which players then can't seek in
+    clean_timeline: bool  # False when the length is missing or the clock starts late, which confuses players
 
     @property
     def has_audio(self):
@@ -93,6 +93,10 @@ def probe(path: Path) -> MediaInfo:
     has_duration = duration > 0
     if not has_duration:
         duration = _duration_from_packets(path)
+    # Some recorders start their clock later than zero. MKV and WEBM then count that time as part of the length.
+    starts_late = _ratio(data["format"].get("start_time")) if names & {"matroska", "webm"} else 0.0
+    if 0.05 < starts_late < duration:
+        duration -= starts_late
     if duration <= 0:
         raise AppError("bad_video", "The length of this video can't be read. The file may be damaged.", 422)
 
@@ -114,7 +118,7 @@ def probe(path: Path) -> MediaInfo:
         audio_codec=audio.get("codec_name", ""), audio_channels=int(audio.get("channels") or 0),
         video_index=int(video["index"]), audio_index=int(audio["index"]) if audio else -1,
         hdr=video.get("color_transfer") in ("smpte2084", "arib-std-b67"),
-        square_pixels=abs(sar - 1) <= 0.01, has_duration=has_duration,
+        square_pixels=abs(sar - 1) <= 0.01, clean_timeline=has_duration and starts_late <= 0.05,
     )
 
 

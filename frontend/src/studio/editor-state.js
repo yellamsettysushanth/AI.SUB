@@ -3,14 +3,16 @@ import { api } from "./api.js";
 import { clamp, round3 } from "./util.js";
 
 export const MIN_LENGTH = 0.1;
+const WRITER = `tab-${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`;     // tells the server which tab is saving
 let counter = 0;
 const newId = () => `n${Date.now().toString(36)}${(counter++).toString(36)}`;
 const plain = (text) => text.replace(/\s+/g, " ").trim();
 
 export class EditorState {
-  constructor(jobId, { segments, style }, duration) {
+  constructor(jobId, { segments, style, revision }, duration) {
     this.jobId = jobId;
     this.duration = duration;
+    this.revision = revision ?? null;
     this.now = { segments, style };        // never changed in place, so old versions stay valid for undo
     this.past = [];
     this.future = [];
@@ -152,6 +154,9 @@ export class EditorState {
   setStyle(changes, key = null) { this.commit({ style: { ...this.style, ...changes } }, key && `style:${key}`); }
 
   // ---------- saving ----------
+  /** Forget unsaved changes, because the newer version will be loaded. */
+  discard() { clearTimeout(this.timer); this.saveState = "saved"; }
+
   queueSave() {
     this.saveState = "pending";
     clearTimeout(this.timer);
@@ -159,18 +164,18 @@ export class EditorState {
   }
 
   /** Save right away. Resolves to true when the server has the newest version. */
-  async save(leaving = false) {
+  async save(leaving = false, force = false) {
     clearTimeout(this.timer);
     if (this.saveState === "saved") return true;
     if (this.saving) { await this.saving; if (this.saveState === "saved") return true; }
     const version = this.now;
     this.saveState = "saving";
     this.emit("save");
-    this.saving = api.saveSubtitles(this.jobId, version, leaving ? { keepalive: JSON.stringify(version).length < 60000 } : {})
-      .then(() => { this.saveState = this.now === version ? "saved" : "pending"; this.saveError = null; })
+    this.saving = api.saveSubtitles(this.jobId, { ...version, revision: this.revision, writer: WRITER, force }, leaving ? { keepalive: JSON.stringify(version).length < 60000 } : {})
+      .then((reply) => { this.revision = reply?.revision ?? this.revision; this.saveState = this.now === version ? "saved" : "pending"; this.saveError = null; })
       .catch((err) => {
         this.saveState = "error"; this.saveError = err;
-        if (err.code === "offline") this.timer = setTimeout(() => this.save(), 4000);
+        if (err.code === "offline" || err.code === "login_required") this.timer = setTimeout(() => this.save(), 4000);
       });
     await this.saving;
     this.saving = null;

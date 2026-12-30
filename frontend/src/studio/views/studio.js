@@ -7,7 +7,7 @@ import { EditorState } from "../editor-state.js";
 import { SubtitleList } from "../editor-list.js";
 import { StylePanel } from "../style-panel.js";
 import { Timeline } from "../timeline.js";
-import { go } from "../main.js";
+import { go, refreshProject } from "../main.js";
 
 export async function studioView(root, job, topbar) {
   const [config, data] = await Promise.all([api.config(), api.subtitles(job.id), loadMetrics()]);
@@ -64,6 +64,12 @@ export async function studioView(root, job, topbar) {
     h("section", { class: "studio-side" }, tabBar, list.node, style.node), timeline.node));
 
   // ---------- keep everything up to date ----------
+  let warned = null;
+  const conflict = async () => {
+    const keep = await ask("Changed in another tab", "These subtitles were also edited in another tab or window. Which version do you want?",
+      [{ label: "Load the other version", value: false }, { label: "Keep this version", value: true, kind: "primary" }]);
+    if (keep === false) { state.discard(); refreshProject(); } else state.save(false, true);
+  };
   const update = (reason) => {
     undo.disabled = !state.past.length;
     redo.disabled = !state.future.length;
@@ -71,7 +77,15 @@ export async function studioView(root, job, topbar) {
     saved.textContent = labels[state.saveState];
     saved.title = state.saveError?.message || "";
     saved.classList.toggle("bad", state.saveState === "error");
-    if (reason === "save") { if (state.saveState === "error" && state.saveError.code !== "offline") toast(state.saveError.message, "error"); return; }
+    if (reason === "save") {
+      if (state.saveState !== "error") { warned = null; return; }
+      const { code, message } = state.saveError;
+      if (code === warned || code === "offline") return;           // say it once, not at every attempt
+      warned = code;
+      if (code === "changed_elsewhere") conflict();
+      else toast(code === "login_required" ? "You were logged out. Log in again in a new tab. Your changes are kept here and saved after that." : message, "error");
+      return;
+    }
     list.render();
     if (reason !== "text") style.sync();
     player.drawn = null;

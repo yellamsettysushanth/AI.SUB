@@ -5,6 +5,7 @@ import logging
 import shutil
 import threading
 import time
+import uuid
 from pathlib import Path
 
 from .errors import AppError
@@ -75,7 +76,10 @@ class Services:
                                  message="Upload complete", media=info.public())
 
     def info(self, job_id: str) -> MediaInfo:
-        return MediaInfo(**read_json(self.store.dir(job_id) / "media.json"))
+        saved = read_json(self.store.dir(job_id) / "media.json")
+        if "has_duration" in saved:                          # projects made before this name changed
+            saved["clean_timeline"] = saved.pop("has_duration")
+        return MediaInfo(**saved)
 
     # ---------- transcription ----------
     def start_transcription(self, job: dict, options: dict) -> dict:
@@ -153,7 +157,7 @@ class Services:
             log.warning("No thumbnail for %s", job_id)
 
         old = read_json(folder / "subtitles.json") or {}
-        write_json(folder / "subtitles.json", {"segments": result["segments"],
+        write_json(folder / "subtitles.json", {"segments": result["segments"], "revision": uuid.uuid4().hex,
                                                "style": old.get("style") or default_for(info.width, info.height)})
         count = len(result["segments"])
         self.store.update(
