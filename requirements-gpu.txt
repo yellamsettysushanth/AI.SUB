@@ -1,0 +1,5 @@
+# Only for Windows or Linux computers with an NVIDIA graphics card.
+# These are the CUDA 12 files that CTranslate2 needs (about 1.3 GB to download). You don't need the full CUDA Toolkit.
+-r requirements.txt
+nvidia-cublas-cu12>=12.4,<13
+nvidia-cudnn-cu12>=9.5,<10

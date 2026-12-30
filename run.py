@@ -1,0 +1,38 @@
+"""Start the app:  python run.py"""
+import logging
+import threading
+import webbrowser
+
+from waitress import create_server
+
+from app import create_app
+from app.config import Config
+from app.media import ffmpeg
+
+
+def main():
+    config = Config()
+    app = create_app(config)
+    try:
+        server = create_server(app, host=config.HOST, port=config.PORT, threads=32, channel_timeout=300,
+                               max_request_body_size=app.config["MAX_CONTENT_LENGTH"])
+    except OSError:
+        raise SystemExit(f"\nPort {config.PORT} is already in use. Close the other window, or set PORT=5001 in the .env file.\n")
+    logging.getLogger("waitress").setLevel(logging.ERROR)
+    address = f"http://{'127.0.0.1' if config.HOST == '0.0.0.0' else config.HOST}:{config.PORT}"
+    print(f"\n  {config.BRAND_NAME} is running at {address}\n  Keep this window open. Press Ctrl+C to stop.\n")
+    if not ffmpeg.find("ffmpeg") or not ffmpeg.find("ffprobe"):
+        print("  FFmpeg was not found. Follow the FFmpeg steps in README.md, then start the app again.\n")
+    if config.OPEN_BROWSER:
+        threading.Timer(1.0, webbrowser.open, args=(address,)).start()
+    try:
+        server.run()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        app.extensions["aisub"].manager.shutdown()
+        print("Stopped.")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,3 @@
+# Windows needs CRLF in batch files, so keep them exactly as they are.
+*.bat -text
+*.sh text eol=lf
